@@ -32,6 +32,16 @@ api.use(express.json({ limit: '100kb' }));
 // Liveness check for the host (Render polls this every few seconds). It does not
 // touch the database, so Neon can still scale to zero when the shop is idle.
 api.get('/health', (_req, res) => res.json({ ok: true }));
+// TEMPORARY diagnostic (to be removed): shows the caller their own forwarding headers.
+api.get('/debug/ip', (req, res) => {
+  const pick = ['x-forwarded-for', 'true-client-ip', 'cf-connecting-ip', 'x-real-ip', 'x-forwarded-proto', 'cf-ray', 'via'];
+  res.json({
+    headers: Object.fromEntries(pick.map((h) => [h, req.headers[h] ?? null])),
+    expressIp: req.ip,
+    expressIps: req.ips,
+    socket: req.socket.remoteAddress,
+  });
+});
 // Manual check that the database is reachable.
 api.get('/health/db', async (_req, res) => {
   await pool.query('SELECT 1');
