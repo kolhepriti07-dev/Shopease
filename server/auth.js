@@ -39,6 +39,18 @@ export const auth = betterAuth({
     // No cookie cache: every request checks the session row, so a revoked
     // session stops working immediately.
   },
+  // The client IP is used for rate limiting and the session list. On Render all
+  // traffic passes through Cloudflare, which overwrites True-Client-IP with the
+  // real client address (a value sent by the client is replaced). X-Forwarded-For
+  // is NOT safe there: a client-supplied value is kept at the front of the chain.
+  // On other hosts, set CLIENT_IP_HEADER to a header your proxy controls.
+  advanced: {
+    ipAddress: {
+      ipAddressHeaders: [
+        process.env.CLIENT_IP_HEADER || (process.env.RENDER ? 'true-client-ip' : 'x-forwarded-for'),
+      ],
+    },
+  },
   // Better Auth's built-in rate limiter is on in production. Tighter limits on credential endpoints:
   rateLimit: {
     window: 60,
